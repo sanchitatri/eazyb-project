@@ -1,0 +1,125 @@
+services:
+  kafka:
+    image: apache/kafka:latest
+    hostname: kafka
+    container_name: kafka
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9092'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      CLUSTER_ID: 'local-kafka-cluster-id-123'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    healthcheck:
+      # Added the absolute path /opt/kafka/bin/ just to be safe
+      test: [ "CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1" ]
+      interval: 30s        # Check less frequently to save CPU
+      timeout: 15s         # Give the Java process 15 seconds to finish instead of 5
+      retries: 5
+      start_period: 30s    # Give Kafka a full 30 seconds to boot before starting checks
+    extends:
+      file: common-config.yml
+      service: network-deploy-service
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    hostname: kafka-ui
+    ports:
+      # Accessible at http://localhost:9090 to avoid your account microservice
+      - "9090:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=Local-Kafka
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:29092
+    depends_on:
+      kafka:
+        # This is the magic! It forces Kafka UI to wait until Kafka passes its healthcheck
+        condition: service_healthy
+    healthcheck:
+      # Pings the built-in Spring Boot actuator endpoint of the UI
+      test: [ "CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health || exit 1" ]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    extends:
+      file: common-config.yml
+      service: network-deploy-service
+
+  configserver:
+    image: "sanchitatri/configserver:s6"
+    container_name: configserver-ms
+    ports:
+      - "8071:8071"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: "curl --fail --silent localhost:8071/actuator/health/readiness | grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    extends:
+      file: common-config.yml
+      service: microservice-base-config
+
+  accounts:
+    image: "sanchitatri/accounts:s6"
+    environment:
+      - SPRING_APPLICATION_NAME=accounts
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/testdb
+    container_name: accounts-ms
+    ports:
+      - "8080:8080"
+    depends_on:
+      configserver:
+        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-configserver-config
+
+  loans:
+    image: "sanchitatri/loans:s6"
+    environment:
+      - SPRING_APPLICATION_NAME=loans
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/loandb
+    container_name: loans-ms
+    ports:
+      - "8090:8090"
+    depends_on:
+      configserver:
+        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-configserver-config
+
+  cards:
+    image: "sanchitatri/cards:s6"
+    container_name: cards-ms
+    environment:
+      - SPRING_APPLICATION_NAME=cards
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/carddb
+    ports:
+      - "9000:9000"
+    depends_on:
+      configserver:
+        condition: service_healthy
+    extends:
+      file: common-config.yml
+      service: microservice-configserver-config
+
+networks:
+  anyname:
+    driver: "bridge"
+
+# with networks - Docker server create a network with the name "anyname" with the driver bridge, since I am using the same
+# network inside my accounts ms, loan ms and cards ms. My docker server is going to establish a bridge using which all my
+# ms they can communicate with each other.
+
+# environment we are using because we are using localhost in datasource in app.yml file.

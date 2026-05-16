@@ -1,0 +1,30 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: "accounts"
+  profiles:
+    active: "prod"
+  datasource:
+    url: jdbc:mysql://localhost:3306/testdb
+    username: root
+    password: javajava
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+  config:
+    import: "optional:configserver:http://localhost:8071/"
+  kafka:
+    bootstrap-servers: "localhost:9092"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

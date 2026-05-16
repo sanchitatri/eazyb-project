@@ -1,0 +1,58 @@
+services:
+  accounts:
+    image: "sanchitatri/accounts:s4"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/testdb
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=javajava
+    container_name: accounts-ms
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - anyname
+
+  loans:
+    image: "sanchitatri/loans:s4"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/loandb
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=javajava
+    container_name: loans-ms
+    ports:
+      - "8090:8090"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - anyname
+
+  cards:
+    image: "sanchitatri/cards:s4"
+    container_name: cards-ms
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/carddb
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=javajava
+    ports:
+      - "9000:9000"
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - anyname
+
+networks:
+  anyname:
+    driver: "bridge"
+
+# with networks - Docker server create a network with the name "anyname" with the driver bridge, since I am using the same
+# network inside my accounts ms, loan ms and cards ms. My docker server is going to establish a bridge using which all my
+# ms they can communicate with each other.
+
+# environment we are using because we are using localhost in datasource in app.yml file.
