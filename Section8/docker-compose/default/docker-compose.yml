@@ -1,0 +1,95 @@
+services:
+  configserver:
+    image: "sanchitatri/configserver:s8"
+    container_name: configserver-ms
+    ports:
+      - "8071:8071"
+    healthcheck:
+      test: "curl --fail --silent localhost:8071/actuator/health/readiness | grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    extends:
+      file: common-config.yml
+      service: microservice-base-config
+
+  eurekaserver:
+    image: "sanchitatri/eurekaserver:s8"
+    container_name: eurekaserver-ms
+    ports:
+      - "8070:8070"
+    healthcheck:
+      test: "curl --fail --silent localhost:8070/actuator/health/readiness | grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    extends:
+      file: common-config.yml
+      service: microservice-configserver-config
+    environment:
+      SPRING_APPLICATION_NAME: eurekaserver
+
+  accounts:
+    image: "sanchitatri/accounts:s8"
+    environment:
+      - SPRING_APPLICATION_NAME=accounts
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/testdb
+    container_name: accounts-ms
+    ports:
+      - "8080:8080"
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+  loans:
+    image: "sanchitatri/loans:s8"
+    environment:
+      - SPRING_APPLICATION_NAME=loans
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/loandb
+    container_name: loans-ms
+    ports:
+      - "8090:8090"
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+  loans1:
+    image: "sanchitatri/loans:s8"
+    environment:
+      - SPRING_APPLICATION_NAME=loans
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/loandb
+    container_name: loans-ms1
+    ports:
+      - "8091:8090"
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+
+  cards:
+    image: "sanchitatri/cards:s8"
+    container_name: cards-ms
+    environment:
+      - SPRING_APPLICATION_NAME=cards
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
+      - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/carddb
+    ports:
+      - "9000:9000"
+    extends:
+      file: common-config.yml
+      service: microservice-eureka-config
+
+networks:
+  anyname:
+    driver: "bridge"
+
+# with networks - Docker server create a network with the name "anyname" with the driver bridge, since I am using the same
+# network inside my accounts ms, loan ms and cards ms. My docker server is going to establish a bridge using which all my
+# ms they can communicate with each other.
+
+# environment we are using because we are using localhost in datasource in app.yml file.

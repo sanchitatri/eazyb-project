@@ -1,0 +1,40 @@
+server:
+  port: 9000
+spring:
+  application:
+    name: "cards"
+  profiles:
+    active: "prod"
+  datasource:
+    #url: jdbc:mysql://host.docker.internal:3306/carddb
+    url: jdbc:mysql://localhost:3308/cardsdb
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+  config:
+    import: "optional:configserver:http://localhost:8071/"
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+
+
+# Either use host.docker.internal in place of localhost
+
+# or if you are using localhost
+# docker run -e SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/carddb \
+#  	-e SPRING_DATASOURCE_USERNAME=root \
+#  	-e SPRING_DATASOURCE_PASSWORD=javajava \
+#  	-d -p 9000:9000 sanchitatri/cards:s4

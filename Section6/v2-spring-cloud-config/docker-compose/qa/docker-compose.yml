@@ -73,6 +73,7 @@ services:
     image: "sanchitatri/accounts:s6"
     environment:
       - SPRING_APPLICATION_NAME=accounts
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
       - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/testdb
     container_name: accounts-ms
     ports:
@@ -88,6 +89,7 @@ services:
     image: "sanchitatri/loans:s6"
     environment:
       - SPRING_APPLICATION_NAME=loans
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
       - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/loandb
     container_name: loans-ms
     ports:
@@ -104,6 +106,7 @@ services:
     container_name: cards-ms
     environment:
       - SPRING_APPLICATION_NAME=cards
+      # this host.docker.internal we use when we have sql on local system and MS on docker.
       - SPRING_DATASOURCE_URL=jdbc:mysql://host.docker.internal:3306/carddb
     ports:
       - "9000:9000"
